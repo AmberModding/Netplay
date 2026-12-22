@@ -1,4 +1,4 @@
-"""ArkModLoader dedicated server: the game in MuMu runs only as the server of the island.
+"""Dedicated server: the game in MuMu runs only as the server of the island.
 
 Turns on Netplay's dedicated mode (config.ini of the netplay mod: the game hosts the island by
 itself at the main menu, plays no survivor, draws no world and saves every few minutes), starts
@@ -63,7 +63,7 @@ def main():
 
     if "dedicated" not in shell(a, serial, f"cat {CONFIG} 2>/dev/null") and \
             not shell(a, serial, f"ls {MODS}/netplay/mod.json 2>/dev/null").strip():
-        sys.exit("The Netplay mod is not installed in this emulator: install ArkModLoader first (install.bat).")
+        sys.exit("The Netplay mod is not installed in this emulator: copy its folder to ArkMods first.")
     set_config(a, serial, {"dedicated": "true", "map": args.map, "max_players": args.max_players,
                            "save_minutes": args.save_minutes})
     print(f"server: {args.map}, up to {args.max_players} players, saved every {args.save_minutes:g} min", flush=True)

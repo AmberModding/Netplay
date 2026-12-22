@@ -1,6 +1,6 @@
 """Finds adb and the MuMu instance (or any adb device) that has ARK Mobile installed.
 
-Used by netplay_relay.py and netplay_join.py. Works like the installer: MuMuManager.exe tells the
+Used by netplay_relay.py and netplay_join.py. MuMuManager.exe tells the
 running instances and their adb ports; devices adb already knows (bridge mode, phones over USB)
 and the usual MuMu ports are tried as well.
 """

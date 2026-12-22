@@ -35,7 +35,7 @@ def main():
     args.serial = find_device(adb, args.serial)
     run = lambda *a: subprocess.run([adb, "-s", args.serial, *a], capture_output=True, text=True)
     if run("shell", f"ls {os.path.dirname(CONFIG)}").returncode != 0:
-        sys.exit("The game is there but the Netplay mod is not (ArkMods/netplay): run install.bat of ArkModLoader 1.1.3 or newer.")
+        sys.exit("The game is there but the Netplay mod is not (ArkMods/netplay): copy its folder there first.")
     text = run("shell", f"cat {CONFIG} 2>/dev/null").stdout.replace("\r", "")
     line = f"server = {ip}"
     text = re.sub(r"(?m)^server\s*=.*$", line, text) if re.search(r"(?m)^server\s*=", text) else text + ("" if text.endswith("\n") or not text else "\n") + line + "\n"

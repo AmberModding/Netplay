@@ -1,0 +1,4 @@
+/build*/
+/dist/
+/pc/udptun-*
+__pycache__/

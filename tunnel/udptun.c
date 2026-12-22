@@ -2,7 +2,7 @@
 // Accepts TCP connections on 127.0.0.1:<tcp_port> (reached from the PC through `adb forward`)
 // and relays length-prefixed datagrams ([u16 big-endian length][data]) between each connection
 // and its own UDP socket talking to 127.0.0.1:<udp_port>, so the server sees one client per
-// connection. The PC side is tools/netplay/netplay_relay.py.
+// connection. The PC side is pc/netplay_relay.py.
 //
 //   udptun [tcp_port=7778] [udp_port=7777]
 #include <arpa/inet.h>

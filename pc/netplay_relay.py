@@ -1,4 +1,4 @@
-"""PC side of the ArkModLoader netplay tunnel.
+"""PC side of the netplay tunnel.
 
 The game hosting the session runs inside MuMu, behind the emulator's NAT, so other players cannot
 reach its UDP port. This script listens on UDP <port> on every network card of the PC (LAN, Radmin
