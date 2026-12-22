@@ -130,7 +130,8 @@ class Setting {
     float original;  // the game's value, put back on reset / unload
     Setting(const string &in key, const string &in en, int where, const string &in field,
             int kind, float min = 0, float max = 10, float step = 0.25f) {
-        this.key = key; this.label = en;  // shown translated: window texts by arkml.ui, messages via ark::Tr this.where = where; this.field = field;
+        this.key = key; this.label = en;  // shown translated by arkml.ui
+        this.where = where; this.field = field;
         this.kind = kind; this.min = min; this.max = max; this.step = step;
     }
     void Changed(float v) { isSet = true; value = v; ark::SaveConfig(key, Text(v)); }
