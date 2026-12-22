@@ -1,4 +1,5 @@
-/build*/
+build*/
+as.predefined
 /dist/
 /pc/udptun-*
 __pycache__/

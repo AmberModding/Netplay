@@ -22,7 +22,7 @@ def main():
         subprocess.run([clang, f"--target={target}{API}", "-O2", "-Wall", "-static", "-s",
                         ROOT / "tunnel" / "udptun.c", "-o", ROOT / "pc" / f"udptun-{name}"], check=True)
     shutil.rmtree(ROOT / "dist", ignore_errors=True)
-    shutil.copytree(ROOT / "mod", OUT / "ArkMods" / "netplay")
+    shutil.copytree(ROOT / "mod", OUT / "ArkMods" / "netplay", ignore=shutil.ignore_patterns("build", "as.predefined"))
     shutil.copytree(ROOT / "pc", OUT / "pc", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.make_archive(str(OUT), "zip", OUT)
 
