@@ -47,6 +47,7 @@ Cuddle interval = Интервал ухода за детёнышем
 Anyone can imprint = Импринтинг любым игроком
 Egg laying interval = Интервал откладывания яиц
 Dedicated server = Выделенный сервер
+Same mods for guests = Одинаковые моды у гостей
 SAVE THE ISLAND NOW = СОХРАНИТЬ ОСТРОВ СЕЙЧАС
 Dedicated server. Players:  = Выделенный сервер. Игроков: 
 # Название и описание в меню МОДЫ

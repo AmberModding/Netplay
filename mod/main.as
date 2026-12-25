@@ -19,6 +19,8 @@
 //     30590 * GListenServerTetherDistanceMultiplier, or in none of the host's streaming tiles)
 //     -> the locations of all players are passed to the streaming, the tile test of the pull-back
 //     is skipped (only the distance is left), and the distance is a setting (0 = off).
+//   - nothing compares the mods of the players -> a guest sends its mods with "network": "required"
+//     in mod.json as an option of the address, and the host refuses a guest whose list differs.
 // The SERVER window edits game settings on the host (empty in config.ini = game default).
 //
 // The server address is the `server` setting of config.ini (netplay_join.bat on the PC writes it).
@@ -50,12 +52,88 @@ void Host() {
     ark::ExecCommand("open " + map + "?listen");
 }
 
+// ---------------------------------------------------------------- mods
+
+const string MODS_OPTION = "NetMods=";
+bool checkMods = true;
+
+string ReadText(uint64 text) {  // FString
+    uint64 data = mem::ReadU64(text);
+    int n = mem::ReadI32(text + 8) - 1;
+    string s;
+    for (int i = 0; i < n; i++) {
+        uint c = mem::ReadU32(data + uint64(i) * 4);
+        string one = " ";
+        one[0] = uint8(c < 128 ? c : 63);
+        s += one;
+    }
+    return s;
+}
+
+void WriteText(uint64 text, const string &in s) {
+    int n = int(s.length()) + 1;
+    uint64 old = mem::ReadU64(text), data = FMemory_Malloc(uint64(n) * 4, 0);
+    for (int i = 0; i < n; i++) mem::WriteU32(data + uint64(i) * 4, i < n - 1 ? uint(s[i]) : 0);
+    mem::WriteU64(text, data);
+    mem::WriteI32(text + 8, n);
+    mem::WriteI32(text + 12, n);
+    if (old != 0) FMemory_Free(old);
+}
+
+// "id_version,id_version", an address cannot have spaces
+string MyMods() {
+    array<string>@ mods = ark::NetworkMods();
+    string s;
+    for (uint i = 0; i < mods.length(); i++) s += (i > 0 ? "," : "") + join(mods[i].split(" "), "_");
+    return s;
+}
+
+string IdOf(const string &in mod) { return mod.substr(0, mod.findLast("_")); }
+
+bool HasId(array<string>@ list, const string &in id) {
+    for (uint i = 0; i < list.length(); i++) if (IdOf(list[i]) == id) return true;
+    return false;
+}
+
+string Add(const string &in list, const string &in mod) {
+    return list + (list == "" ? "" : ", ") + IdOf(mod) + " " + mod.substr(mod.findLast("_") + 1);
+}
+
+// Why a guest with these options cannot play here, "" if it can.
+string ModsProblem(const string &in options) {
+    int at = options.findFirst(MODS_OPTION);
+    string theirs = at < 0 ? "" : options.substr(at + int(MODS_OPTION.length()));
+    int end = theirs.findFirst("?");
+    if (end >= 0) theirs = theirs.substr(0, end);
+    array<string>@ guest = theirs.split(","), host = MyMods().split(",");
+    string install, disable;
+    for (uint i = 0; i < host.length(); i++) if (host[i] != "" && guest.find(host[i]) < 0) install = Add(install, host[i]);
+    for (uint i = 0; i < guest.length(); i++) if (guest[i] != "" && !HasId(host, IdOf(guest[i]))) disable = Add(disable, guest[i]);
+    if (install == "" && disable == "") return "";
+    string s = "Mods differ from the host.";
+    if (at < 0) s += " Update Netplay.";
+    if (install != "") s += " Install: " + install + ".";
+    if (disable != "") s += " Disable: " + disable + ".";
+    return s;
+}
+
+// AGameModeBase::PreLogin(options, address, id, ..., FString& error): a text in `error` refuses the guest.
+void PreLoginHook(ark::NativeCall@ c) {
+    uint64 options = c.Arg(1), error = c.Arg(5);
+    c.CallOriginal();
+    if (!checkMods || options == 0 || error == 0 || mem::ReadI32(error + 8) > 1) return;
+    string problem = ModsProblem(ReadText(options));
+    if (problem == "") return;
+    WriteText(error, problem);
+    print("netplay: a guest was refused. " + problem);
+}
+
 void Join() {
     string s = Server();
     if (s == "") { status.Text = ark::Tr("Set the server address first."); return; }
     status.Text = ark::Tr("Connecting to ") + s + "...";
     print("netplay: joining " + s);
-    ark::ExecCommand("open " + s);
+    ark::ExecCommand("open " + s + "?" + MODS_OPTION + MyMods());
 }
 
 void Leave() {
@@ -452,6 +530,15 @@ void OnLoad() {
     ark::HookNative("_ZNK7AVolume16EncompassesPointE7FVectorfPf", function(ark::NativeCall@ c) {
         if (inClamp && cast<ATileStreamingVolume>(c.Object(0)) !is null) c.SetReturn(1);
     });
+    ark::HookNative("_ZN13AGameModeBase8PreLoginERK7FStringS2_RK16FUniqueNetIdReplS2_RS0_", PreLoginHook);
+    // The reason of a refusal or a lost connection, also in the window.
+    ark::HookNative("_ZN14UShooterEngine20HandleNetworkFailureEP6UWorldP10UNetDriverN15ENetworkFailure4TypeERK7FString", function(ark::NativeCall@ c) {
+        string reason = c.Arg(4) == 0 ? "" : ReadText(c.Arg(4));
+        if (reason == "") return;
+        status.Text = reason;
+        print("netplay: " + reason);
+    });
+    checkMods = ark::Config("check_mods", true);
     streamAll = ark::Config("stream_around_players", true);
     dedicated = ark::Config("dedicated", false);
     saveMinutes = ark::Config("save_minutes", 10.0f);
@@ -476,6 +563,7 @@ void OnLoad() {
         AShooterGameMode@ gm = HostedMode();
         if (gm !is null) SaveNow(gm);
     });
+    win.Check(ark::Tr("Same mods for guests"), checkMods, function(bool on) { checkMods = on; ark::SaveConfig("check_mods", on); });
     BuildServerWindow();
     ark::Every(1, function() { Tick(); });
 }
